@@ -75,6 +75,14 @@ final class PlayerModel {
     @ObservationIgnored private var seekGuardUntil = Date.distantPast
     @ObservationIgnored private var appInfoCache: [String: (name: String?, icon: NSImage?)] = [:]
     @ObservationIgnored private var demoMode = false
+    @ObservationIgnored private var pauseGraceTask: Task<Void, Never>?
+    @ObservationIgnored private var pauseGraceDeadline: Date?
+    @ObservationIgnored private var pauseGraceClearsSession = false
+
+    /// While paused / between tracks, the menu bar item and floating player
+    /// stay alive for this long, so a short gap before the next track does not
+    /// tear down the mini player.
+    static let pauseHideDelay: TimeInterval = 15
 
     init(settings: Settings) {
         self.settings = settings
@@ -85,9 +93,14 @@ final class PlayerModel {
 
     var isSessionAvailable: Bool { track != nil }
 
+    var isInPauseGrace: Bool {
+        guard let deadline = pauseGraceDeadline else { return false }
+        return Date() < deadline
+    }
+
     var shouldShowStatusItem: Bool {
         guard track != nil else { return false }
-        if settings.hideWhenPaused && !isPlaying { return false }
+        if settings.hideWhenPaused && !isPlaying { return isInPauseGrace }
         return true
     }
 
@@ -138,9 +151,10 @@ final class PlayerModel {
     func apply(_ snapshot: NowPlayingSnapshot) {
         if demoMode { return }
         if snapshot.isEmpty {
-            clearSession()
+            schedulePauseGrace(clearsSession: true)
             return
         }
+        cancelPauseGrace()
         guard let title = snapshot.title?.trimmingCharacters(in: .whitespacesAndNewlines),
               !title.isEmpty else {
             return
@@ -216,6 +230,9 @@ final class PlayerModel {
         }
 
         isPlaying = snapshot.isPlaying
+        if !snapshot.isPlaying {
+            schedulePauseGrace(clearsSession: false)
+        }
 
         if Date() >= seekGuardUntil {
             anchorElapsed = snapshot.elapsed
@@ -235,6 +252,7 @@ final class PlayerModel {
     }
 
     func clearSession() {
+        cancelPauseGrace()
         guard track != nil else {
             if presentation != .statusOnly {
                 presentation = .statusOnly
@@ -266,6 +284,66 @@ final class PlayerModel {
         }
         updateTimer()
         onSessionChanged?()
+    }
+
+    // MARK: - Pause grace
+
+    private func schedulePauseGrace(clearsSession: Bool) {
+        guard settings.hideWhenPaused, track != nil else {
+            if clearsSession {
+                clearSession()
+            }
+            return
+        }
+
+        isPlaying = false
+        rate = 0
+        anchorElapsed = position
+        anchorDate = Date()
+
+        if let deadline = pauseGraceDeadline {
+            // Already waiting: only upgrade (pause -> session end) without
+            // restarting the 15 seconds on every empty snapshot.
+            if clearsSession {
+                pauseGraceClearsSession = true
+            }
+            if Date() < deadline {
+                updateTimer()
+                onSessionChanged?()
+                return
+            }
+        }
+
+        pauseGraceTask?.cancel()
+        pauseGraceDeadline = Date().addingTimeInterval(Self.pauseHideDelay)
+        pauseGraceClearsSession = clearsSession
+        pauseGraceTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(Self.pauseHideDelay * 1_000_000_000))
+            guard !Task.isCancelled, let self else { return }
+            self.finishPauseGrace()
+        }
+        updateTimer()
+        onSessionChanged?()
+    }
+
+    private func cancelPauseGrace() {
+        pauseGraceTask?.cancel()
+        pauseGraceTask = nil
+        pauseGraceDeadline = nil
+        pauseGraceClearsSession = false
+    }
+
+    private func finishPauseGrace() {
+        guard let deadline = pauseGraceDeadline, Date() >= deadline else { return }
+        let clears = pauseGraceClearsSession
+        pauseGraceDeadline = nil
+        pauseGraceTask = nil
+        pauseGraceClearsSession = false
+        if clears {
+            clearSession()
+        } else {
+            onSessionChanged?()
+        }
     }
 
     // MARK: - Clock
@@ -577,6 +655,13 @@ final class PlayerModel {
     }
 
     func settingsDidChange() {
+        if settings.hideWhenPaused {
+            if !isPlaying, track != nil, pauseGraceDeadline == nil {
+                schedulePauseGrace(clearsSession: false)
+            }
+        } else {
+            cancelPauseGrace()
+        }
         if settings.lyricsEnabled {
             refreshLyricsIfNeeded()
         }

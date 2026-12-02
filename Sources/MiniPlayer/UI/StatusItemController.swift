@@ -246,10 +246,10 @@ final class StatusItemController {
         view.needsDisplay = true
     }
 
-    func update(track: PlayerTrack?, isPlaying: Bool) {
-        let shouldShow = track != nil && (!settings.hideWhenPaused || isPlaying)
+    func update(track: PlayerTrack?, isPlaying: Bool, isInPauseGrace: Bool = false) {
+        let shouldShow = track != nil && (!settings.hideWhenPaused || isPlaying || isInPauseGrace)
         if statusItem.isVisible != shouldShow {
-            Log.info("Status item visible=\(shouldShow) width=\(statusItem.length) frame=\(NSStringFromRect(statusItem.button?.window?.frame ?? .zero)) (track=\(track?.title ?? "nil"), playing=\(isPlaying), hidePaused=\(settings.hideWhenPaused))")
+            Log.info("Status item visible=\(shouldShow) width=\(statusItem.length) frame=\(NSStringFromRect(statusItem.button?.window?.frame ?? .zero)) (track=\(track?.title ?? "nil"), playing=\(isPlaying), hidePaused=\(settings.hideWhenPaused), grace=\(isInPauseGrace))")
             statusItem.isVisible = shouldShow
         }
         guard shouldShow, let track else {

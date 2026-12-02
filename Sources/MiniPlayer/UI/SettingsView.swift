@@ -373,7 +373,7 @@ struct SettingsView: View {
 
             SettingsToggleRow(
                 title: "Скрывать в строке меню на паузе",
-                subtitle: "Иконка исчезнет, когда воспроизведение остановлено",
+                subtitle: "Иконка исчезнет через 15 секунд; если трек продолжится, останется",
                 isOn: $settings.hideWhenPaused
             )
 

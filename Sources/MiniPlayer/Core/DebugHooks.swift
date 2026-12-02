@@ -86,6 +86,8 @@ final class DebugHooks {
             PlayerWindowController.shared.showTile()
         case "pill":
             PlayerWindowController.shared.showPill()
+        case "pause":
+            model.togglePlayPause()
         case "hover":
             model.isPillHovered = true
         case "unhover":

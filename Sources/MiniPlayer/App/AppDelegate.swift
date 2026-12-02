@@ -137,7 +137,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func refreshStatusItem() {
-        statusItem.update(track: model.track, isPlaying: model.isPlaying)
+        statusItem.update(track: model.track, isPlaying: model.isPlaying, isInPauseGrace: model.isInPauseGrace)
         updateAudioAnalyzer()
     }
 
