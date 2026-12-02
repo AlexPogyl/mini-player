@@ -129,6 +129,7 @@ final class Settings {
         static let playerShadow = "appearance.shadow"
         static let audioReactiveEQ = "eq.audioReactive"
         static let hideWhenPaused = "player.hideWhenPaused"
+        static let hideMiniPlayerOnPause = "player.hideMiniPlayerOnPause"
         static let lyricsOffset = "lyrics.offset"
         static let pillX = "pill.x"
         static let pillY = "pill.y"
@@ -230,6 +231,13 @@ final class Settings {
         }
     }
 
+    var hideMiniPlayerOnPause: Bool {
+        didSet {
+            defaults.set(hideMiniPlayerOnPause, forKey: Key.hideMiniPlayerOnPause)
+            onChange?()
+        }
+    }
+
     var lyricsOffset: Double {
         didSet {
             defaults.set(lyricsOffset, forKey: Key.lyricsOffset)
@@ -276,6 +284,7 @@ final class Settings {
         }
         self.useUnsyncedLyrics = defaults.object(forKey: Key.unsyncedLyrics) as? Bool ?? true
         self.hideWhenPaused = defaults.object(forKey: Key.hideWhenPaused) as? Bool ?? false
+        self.hideMiniPlayerOnPause = defaults.object(forKey: Key.hideMiniPlayerOnPause) as? Bool ?? false
         self.lyricsOffset = defaults.object(forKey: Key.lyricsOffset) as? Double ?? 0
         self.playerOpacity = min(1, max(0.45, defaults.object(forKey: Key.playerOpacity) as? Double ?? 1))
         self.playerShadow = defaults.object(forKey: Key.playerShadow) as? Bool ?? true

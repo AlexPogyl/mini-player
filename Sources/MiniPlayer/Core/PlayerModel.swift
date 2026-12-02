@@ -342,6 +342,10 @@ final class PlayerModel {
         if clears {
             clearSession()
         } else {
+            if settings.hideMiniPlayerOnPause, presentation != .statusOnly {
+                presentation = .statusOnly
+                onSessionEnded?()
+            }
             onSessionChanged?()
         }
     }

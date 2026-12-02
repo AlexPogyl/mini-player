@@ -202,6 +202,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 PlayerWindowController.shared.showPill()
             }
         })
+
+        let hideMiniItem = ClosureMenuItem(title: "Скрывать мини-плеер через 15 секунд") { [weak self] in
+            self?.settings.hideMiniPlayerOnPause.toggle()
+        }
+        hideMiniItem.state = settings.hideMiniPlayerOnPause ? .on : .off
+        hideMiniItem.isEnabled = settings.hideWhenPaused
+        menu.addItem(hideMiniItem)
+
         menu.addItem(ClosureMenuItem(title: "Настройки…", keyEquivalent: ",") {
             self.showSettings()
         })

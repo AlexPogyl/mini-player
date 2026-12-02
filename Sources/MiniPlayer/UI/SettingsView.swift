@@ -377,6 +377,14 @@ struct SettingsView: View {
                 isOn: $settings.hideWhenPaused
             )
 
+            if settings.hideWhenPaused {
+                SettingsToggleRow(
+                    title: "Скрывать и мини-плеер",
+                    subtitle: "Через те же 15 секунд закрывать плавающий мини-плеер",
+                    isOn: $settings.hideMiniPlayerOnPause
+                )
+            }
+
             SettingsDivider()
 
             SettingsToggleRow(
